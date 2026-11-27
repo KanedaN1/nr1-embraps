@@ -76,5 +76,6 @@ export interface CurrentUser {
   name?: string;
   company?: CompanyCNPJ;
   employee?: Employee;
+  isSimulated?: boolean;
 }
 

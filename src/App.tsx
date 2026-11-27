@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { db, auth } from './lib/firebase';
 import { collection, doc, setDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
 import { signOut, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
@@ -23,6 +23,7 @@ import type {
 import { INITIAL_RE_STATUS } from './data/mockData';
 import { INITIAL_WORKPLACES, INITIAL_JOB_POSITIONS } from './data/hseQuestions';
 import { INITIAL_EMPLOYEES } from './data/mockEmployees';
+import { generateSimulatedResponses } from './data/simulatedData';
 import './index.css';
 
 type AppState = 'LOGIN' | 'SETUP' | 'QUESTIONNAIRE' | 'SUCCESS' | 'DASHBOARD' | 'REPORT';
@@ -51,6 +52,15 @@ export const App: React.FC = () => {
   const [responses, setResponses] = useState<QuestionnaireResponse[]>([]);
 
   const [reStatus, setReStatus] = useState<Record<string, boolean>>(INITIAL_RE_STATUS);
+
+  const isSimulatedMode = !!currentUser?.isSimulated;
+
+  const simulatedResponses = useMemo(() => {
+    if (!isSimulatedMode) return [];
+    return generateSimulatedResponses(employees);
+  }, [isSimulatedMode, employees]);
+
+  const activeResponses = isSimulatedMode ? simulatedResponses : responses;
 
   // Limpeza de chaves de localStorage antigas para evitar qualquer cache no navegador
   useEffect(() => {
@@ -146,6 +156,7 @@ export const App: React.FC = () => {
   const handleToggleLock = async () => {
     const newLocked = !surveyLocked;
     setSurveyLocked(newLocked);
+    if (isSimulatedMode) return;
     try {
       await setDoc(doc(db, 're_status', 'survey_control'), { locked: newLocked }, { merge: true });
     } catch (e: any) {
@@ -158,6 +169,7 @@ export const App: React.FC = () => {
   // Atualizar Lista de Colaboradores (Importação pelo Admin) na coleção permitida 're_status'
   const handleImportEmployees = async (newEmps: Employee[]) => {
     setEmployees(newEmps);
+    if (isSimulatedMode) return;
     try {
       await setDoc(doc(db, 're_status', 'employees_data'), { employees: newEmps }, { merge: true });
     } catch (e) {
@@ -375,17 +387,17 @@ export const App: React.FC = () => {
         {appState === 'DASHBOARD' && currentUser && (
           <Dashboard 
             currentUser={currentUser}
-            responses={responses}
+            responses={activeResponses}
             onNavigateToQuestionnaire={currentUser.role === 'ADMIN' ? () => setAppState('SETUP') : undefined}
             onOpenReport={handleOpenReport}
-            onDeleteResponse={handleDeleteResponse}
+            onDeleteResponse={isSimulatedMode ? undefined : handleDeleteResponse}
             surveyLocked={surveyLocked}
             onToggleLock={handleToggleLock}
             employees={employees}
             onImportEmployees={handleImportEmployees}
-            onClearAllResponses={currentUser.role === 'ADMIN' ? handleClearAllResponses : undefined}
-            onResetReStatus={currentUser.role === 'ADMIN' ? handleResetReStatus : undefined}
-            reStatusCount={Object.keys(reStatus).length}
+            onClearAllResponses={currentUser.role === 'ADMIN' && !isSimulatedMode ? handleClearAllResponses : undefined}
+            onResetReStatus={currentUser.role === 'ADMIN' && !isSimulatedMode ? handleResetReStatus : undefined}
+            reStatusCount={isSimulatedMode ? activeResponses.length : Object.keys(reStatus).length}
           />
         )}
 
@@ -400,7 +412,7 @@ export const App: React.FC = () => {
                 ? { id: 'ALL_CARGOS', name: 'Relatório Geral (Todos os Postos e Cargos)', code: 'ALL' }
                 : INITIAL_WORKPLACES.find(w => w.id === reportWorkplaceId) || INITIAL_WORKPLACES[0]
             }
-            responses={responses}
+            responses={activeResponses}
             employees={employees}
             onClose={() => setAppState('DASHBOARD')}
           />
