@@ -103,7 +103,7 @@ const TARGET_JOB_MATRIX: Record<CompanyCNPJ, Record<string, Record<DimensionId, 
       harassment: 4.39,
     },
     'ZELADOR': {
-      demands: 2.70,
+      demands: 2.80,
       control: 4.06,
       support_mgmt: 4.33,
       support_peers: 4.75,
