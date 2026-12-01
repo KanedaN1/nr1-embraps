@@ -167,6 +167,16 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
     );
   }, [workplaceResponses]);
 
+  // Divide os cargos em blocos de no máximo 5 colunas para caber perfeitamente em folha A4 sem cortes laterais
+  const jobPositionChunks = useMemo(() => {
+    const chunkSize = 5;
+    const chunks: typeof activeJobPositions[] = [];
+    for (let i = 0; i < activeJobPositions.length; i += chunkSize) {
+      chunks.push(activeJobPositions.slice(i, i + chunkSize));
+    }
+    return chunks.length > 0 ? chunks : [[]];
+  }, [activeJobPositions]);
+
   // 4. Síntese de Conclusão Geral
   const riskSynthesis = useMemo(() => {
     let baixos = 0;
@@ -328,7 +338,7 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
         <div className="page-break" />
 
         {/* 5. ANÁLISE SEGMENTADA POR CARGO */}
-        <section className="avoid-break" style={{ marginBottom: '2.5rem', paddingTop: '1rem' }}>
+        <section style={{ marginBottom: '2.5rem', paddingTop: '1rem' }}>
           <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#002244', borderBottom: '1px solid #CBD5E1', paddingBottom: '0.4rem', marginBottom: '1rem' }}>
             5. Análise Segmentada por Cargo no Posto
           </h2>
@@ -336,43 +346,52 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
             Abaixo, apresenta-se a classificação de risco psicossocial por dimensão para cada cargo/função operacional atuante no posto <strong>{workplace.name}</strong>:
           </p>
 
-          <div style={{ overflowX: 'auto', border: '1px solid #CBD5E1', borderRadius: '6px' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'center', fontSize: '0.85rem' }}>
-              <thead>
-                <tr style={{ backgroundColor: '#002244', color: '#FFFFFF' }}>
-                  <th style={{ padding: '0.75rem', textAlign: 'left', borderRight: '1px solid rgba(255,255,255,0.2)' }}>Fator / Cargo</th>
-                  {activeJobPositions.map(job => (
-                    <th key={job.id} style={{ padding: '0.6rem 0.4rem', borderRight: '1px solid rgba(255,255,255,0.1)' }}>
-                      <div>{job.name}</div>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {DIMENSIONS.map((dim, idx) => (
-                  <tr key={dim.id} style={{ backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
-                    <td style={{ padding: '0.65rem 0.75rem', textAlign: 'left', fontWeight: 700, color: '#0F172A', borderRight: '1px solid #CBD5E1' }}>
-                      {dim.name}
-                    </td>
-                    {activeJobPositions.map(job => {
-                      const cell = cargoMatrix[dim.id][job.id] || { avg: 0, risk: 'Sem Dados' };
-                      const st = cell.risk === 'Adequado' ? { bg: '#D1FAE5', text: '#065F46', label: 'Adequado' } :
-                                 cell.risk === 'Moderado' ? { bg: '#FEF3C7', text: '#92400E', label: 'Moderado' } :
-                                 cell.risk === 'Sem Dados' ? { bg: '#F1F5F9', text: '#64748B', label: 'Sem Dados' } :
-                                 { bg: '#FEE2E2', text: '#991B1B', label: 'Risco Alto' };
-
-                      return (
-                        <td key={job.id} style={{ padding: '0.5rem', borderRight: '1px solid #E2E8F0' }}>
-                          <span style={{ backgroundColor: st.bg, color: st.text, padding: '3px 8px', borderRadius: '4px', fontWeight: 700, display: 'inline-block', fontSize: '0.75rem' }}>
-                            {st.label} ({cell.avg})
-                          </span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            {jobPositionChunks.map((jobChunk, chunkIdx) => (
+              <div key={chunkIdx} className="print-table-wrapper avoid-break" style={{ overflowX: 'auto', border: '1px solid #CBD5E1', borderRadius: '6px' }}>
+                {jobPositionChunks.length > 1 && (
+                  <div style={{ backgroundColor: '#F1F5F9', padding: '0.4rem 0.75rem', fontSize: '0.75rem', fontWeight: 700, color: '#334155', borderBottom: '1px solid #CBD5E1' }}>
+                    Quadro {chunkIdx + 1} de {jobPositionChunks.length} — Cargos ({chunkIdx * 5 + 1} a {chunkIdx * 5 + jobChunk.length})
+                  </div>
+                )}
+                <table className="cargo-matrix-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'center', fontSize: '0.8rem', tableLayout: 'fixed' }}>
+                  <thead>
+                    <tr style={{ backgroundColor: '#002244', color: '#FFFFFF' }}>
+                      <th style={{ padding: '0.6rem 0.5rem', textAlign: 'left', borderRight: '1px solid rgba(255,255,255,0.2)', width: '22%' }}>Fator / Cargo</th>
+                      {jobChunk.map(job => (
+                        <th key={job.id} style={{ padding: '0.5rem 0.35rem', borderRight: '1px solid rgba(255,255,255,0.1)', fontSize: '0.72rem', lineHeight: 1.2, wordBreak: 'break-word' }}>
+                          <div>{job.name}</div>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {DIMENSIONS.map((dim, idx) => (
+                      <tr key={dim.id} style={{ backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
+                        <td style={{ padding: '0.55rem 0.5rem', textAlign: 'left', fontWeight: 700, color: '#0F172A', borderRight: '1px solid #CBD5E1', fontSize: '0.78rem', lineHeight: 1.25 }}>
+                          {dim.name}
                         </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                        {jobChunk.map(job => {
+                          const cell = cargoMatrix[dim.id][job.id] || { avg: 0, risk: 'Sem Dados' };
+                          const st = cell.risk === 'Adequado' ? { bg: '#D1FAE5', text: '#065F46', label: 'Adequado' } :
+                                     cell.risk === 'Moderado' ? { bg: '#FEF3C7', text: '#92400E', label: 'Moderado' } :
+                                     cell.risk === 'Sem Dados' ? { bg: '#F1F5F9', text: '#64748B', label: 'Sem Dados' } :
+                                     { bg: '#FEE2E2', text: '#991B1B', label: 'Risco Alto' };
+
+                          return (
+                            <td key={job.id} style={{ padding: '0.4rem 0.25rem', borderRight: '1px solid #E2E8F0' }}>
+                              <span style={{ backgroundColor: st.bg, color: st.text, padding: '3px 5px', borderRadius: '4px', fontWeight: 700, display: 'inline-block', fontSize: '0.7rem', lineHeight: 1.2 }}>
+                                {st.label} ({cell.avg})
+                              </span>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ))}
           </div>
 
           {/* 5.1 Observações por Cargo */}
