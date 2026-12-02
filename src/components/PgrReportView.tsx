@@ -33,8 +33,8 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
     : 'EMBRAPS GESTÃO DE OPERAÇÕES';
 
   const companyCnpj = isRmReport 
-    ? '33.890.123/0001-77' 
-    : '04.839.201/0001-44';
+    ? '21.148.206/0001-33' 
+    : '02.529.330/0001-02';
 
   // 1. Filtro de Respostas por Posto de Trabalho ou por CNPJ
   const workplaceResponses = useMemo(() => {
