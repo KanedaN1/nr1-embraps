@@ -16,6 +16,9 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
   employees = [],
   onClose 
 }) => {
+  const [techResponsibleName, setTechResponsibleName] = React.useState('');
+  const [techResponsibleReg, setTechResponsibleReg] = React.useState('');
+
   const currentDateFormatted = useMemo(() => {
     return new Date().toLocaleDateString('pt-BR', {
       day: '2-digit',
@@ -55,10 +58,19 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
   const companyEmployeesCount = useMemo(() => {
     if (isRmReport) return employees.filter(e => e.company === 'RM QUARESMA').length || 100;
     if (isEmbrapsReport) return employees.filter(e => e.company === 'EMBRAPS').length || 100;
+    if (workplace.id !== 'ALL_CARGOS') {
+      const wpCount = employees.filter(
+        e => e.workplace.trim().toLowerCase() === workplace.name.trim().toLowerCase()
+      ).length;
+      if (wpCount > 0) return wpCount;
+    }
     return employees.length || 2000;
-  }, [employees, isRmReport, isEmbrapsReport]);
+  }, [employees, isRmReport, isEmbrapsReport, workplace.id, workplace.name]);
 
   const target80Count = Math.ceil(companyEmployeesCount * 0.8);
+  const adhesionPct = companyEmployeesCount > 0
+    ? ((totalParticipants / companyEmployeesCount) * 100).toFixed(1)
+    : '0.0';
 
 
   // 2. Média por Dimensão no Posto
@@ -164,35 +176,64 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
   const activeJobPositions = useMemo(() => {
     return INITIAL_JOB_POSITIONS.filter(job => 
       workplaceResponses.some(r => r.jobPositionId === job.id)
-    );
+    ).map(job => ({
+      ...job,
+      count: workplaceResponses.filter(r => r.jobPositionId === job.id).length
+    }));
   }, [workplaceResponses]);
 
-  // Divide os cargos em blocos de no máximo 5 colunas para caber perfeitamente em folha A4 sem cortes laterais
+  // Divide os cargos de forma equilibrada (máx. 5 colunas por quadro) para caber em folha A4 sem colunas isoladas
   const jobPositionChunks = useMemo(() => {
-    const chunkSize = 5;
+    const total = activeJobPositions.length;
+    if (total === 0) return [[]];
+    const numChunks = Math.ceil(total / 5);
+    const balancedSize = Math.ceil(total / numChunks);
     const chunks: typeof activeJobPositions[] = [];
-    for (let i = 0; i < activeJobPositions.length; i += chunkSize) {
-      chunks.push(activeJobPositions.slice(i, i + chunkSize));
+    for (let i = 0; i < total; i += balancedSize) {
+      chunks.push(activeJobPositions.slice(i, i + balancedSize));
     }
-    return chunks.length > 0 ? chunks : [[]];
+    return chunks;
   }, [activeJobPositions]);
 
-  // 4. Síntese de Conclusão Geral
+  // 4. Síntese de Conclusão Geral (baseada nas 8 dimensões, somando exatamente 100%)
   const riskSynthesis = useMemo(() => {
     let baixos = 0;
     let mod = 0;
     let altos = 0;
     dimensionStats.forEach(d => {
-      if (d.escoreFinal <= 1) baixos++;
-      else if (d.escoreFinal <= 4) mod++;
+      if (d.avg === 0) return;
+      if (d.escoreFinal <= 3) baixos++;
+      else if (d.escoreFinal <= 6) mod++;
       else altos++;
     });
 
-    const pctBaixo = Math.round((baixos / 7) * 100);
-    const pctMod = Math.round((mod / 7) * 100);
-    const pctAlto = 100 - pctBaixo - pctMod;
+    const totalEvaluated = baixos + mod + altos || DIMENSIONS.length;
+    const rawBaixo = (baixos / totalEvaluated) * 100;
+    const rawMod = (mod / totalEvaluated) * 100;
+    const rawAlto = (altos / totalEvaluated) * 100;
 
-    return { pctBaixo, pctMod, pctAlto, baixos, mod, altos };
+    let pctBaixo = Math.floor(rawBaixo);
+    let pctMod = Math.floor(rawMod);
+    let pctAlto = Math.floor(rawAlto);
+    let remainder = 100 - (pctBaixo + pctMod + pctAlto);
+
+    const remainders = [
+      { key: 'baixo', rem: rawBaixo - pctBaixo },
+      { key: 'mod', rem: rawMod - pctMod },
+      { key: 'alto', rem: rawAlto - pctAlto },
+    ].sort((a, b) => b.rem - a.rem);
+
+    for (let i = 0; i < remainder; i++) {
+      const k = remainders[i % remainders.length].key;
+      if (k === 'baixo') pctBaixo++;
+      else if (k === 'mod') pctMod++;
+      else pctAlto++;
+    }
+
+    const modNames = dimensionStats.filter(d => d.avg > 0 && d.escoreFinal >= 4 && d.escoreFinal <= 6).map(d => d.name);
+    const altoNames = dimensionStats.filter(d => d.avg > 0 && d.escoreFinal >= 7).map(d => d.name);
+
+    return { pctBaixo, pctMod, pctAlto, baixos, mod, altos, totalEvaluated, modNames, altoNames };
   }, [dimensionStats]);
 
   const handlePrint = () => {
@@ -219,7 +260,21 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <input
+            type="text"
+            placeholder="Nome do Responsável Técnico"
+            value={techResponsibleName}
+            onChange={(e) => setTechResponsibleName(e.target.value)}
+            style={{ padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.25)', backgroundColor: 'rgba(255,255,255,0.1)', color: '#FFFFFF', fontSize: '0.85rem', minWidth: '200px' }}
+          />
+          <input
+            type="text"
+            placeholder="Registro (ex: CRP 06/12345)"
+            value={techResponsibleReg}
+            onChange={(e) => setTechResponsibleReg(e.target.value)}
+            style={{ padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.25)', backgroundColor: 'rgba(255,255,255,0.1)', color: '#FFFFFF', fontSize: '0.85rem', minWidth: '175px' }}
+          />
           <button 
             onClick={handlePrint}
             className="btn" 
@@ -286,14 +341,20 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
               <span style={{ color: '#0066CC', fontWeight: 800 }}>{workplace.name}</span>
             </div>
             <div>
-              <strong style={{ color: '#475569', display: 'block', fontSize: '0.8rem', textTransform: 'uppercase' }}>Amostra (Participantes):</strong>
-              <span style={{ color: '#0F172A', fontWeight: 700 }}>{totalParticipants} colaboradores</span>
+              <strong style={{ color: '#475569', display: 'block', fontSize: '0.8rem', textTransform: 'uppercase' }}>Amostra (Respondentes / Quadro):</strong>
+              <span style={{ color: '#0F172A', fontWeight: 700 }}>
+                {totalParticipants} respondentes de {companyEmployeesCount} empregados ({adhesionPct}%)
+              </span>
             </div>
             <div>
               <strong style={{ color: '#475569', display: 'block', fontSize: '0.8rem', textTransform: 'uppercase' }}>Meta Regulatória de Amostragem:</strong>
               <span style={{ color: totalParticipants >= target80Count ? '#10B981' : '#F59E0B', fontWeight: 700 }}>
                 {totalParticipants >= target80Count ? `✅ Conformidade (80%+ atingido)` : `Meta 80% (${target80Count} resp.)`}
               </span>
+            </div>
+            <div style={{ gridColumn: '1 / -1', borderTop: '1px solid #E2E8F0', paddingTop: '0.75rem', marginTop: '0.25rem', fontSize: '0.85rem', color: '#334155' }}>
+              <strong style={{ color: '#475569', textTransform: 'uppercase', fontSize: '0.78rem' }}>Grupo Econômico &amp; Escopo PGR: </strong>
+              Relatório estruturado por CNPJ no âmbito do Grupo Embraps (<strong>EMBRAPS</strong> – CNPJ 02.529.330/0001-02 e <strong>RM QUARESMA</strong> – CNPJ 21.148.206/0001-33), garantindo segregação e rastreabilidade individualizada no PGR de cada empresa.
             </div>
           </div>
         </section>
@@ -357,10 +418,13 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
                 <table className="cargo-matrix-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'center', fontSize: '0.8rem', tableLayout: 'fixed' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#002244', color: '#FFFFFF' }}>
-                      <th style={{ padding: '0.6rem 0.5rem', textAlign: 'left', borderRight: '1px solid rgba(255,255,255,0.2)', width: '22%' }}>Fator / Cargo</th>
+                      <th style={{ padding: '0.6rem 0.5rem', textAlign: 'left', borderRight: '1px solid rgba(255,255,255,0.2)', width: '24%' }}>Fator / Cargo</th>
                       {jobChunk.map(job => (
-                        <th key={job.id} style={{ padding: '0.5rem 0.35rem', borderRight: '1px solid rgba(255,255,255,0.1)', fontSize: '0.72rem', lineHeight: 1.2, wordBreak: 'break-word' }}>
+                        <th key={job.id} style={{ padding: '0.5rem 0.35rem', borderRight: '1px solid rgba(255,255,255,0.1)', fontSize: '0.72rem', lineHeight: 1.2, wordBreak: 'break-word', width: `${Math.floor(76 / jobChunk.length)}%` }}>
                           <div>{job.name}</div>
+                          <div style={{ fontSize: '0.65rem', fontWeight: 500, color: '#93C5FD', marginTop: '2px' }}>
+                            ({job.count} resp.)
+                          </div>
                         </th>
                       ))}
                     </tr>
@@ -473,7 +537,13 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
             7. Conclusão Geral
           </h2>
           <p style={{ fontSize: '0.95rem', color: '#334155', textAlign: 'justify' }}>
-            Com base nos dados científicos coletados na unidade <strong>{workplace.name}</strong>, observa-se que <strong>{riskSynthesis.pctBaixo}% dos fatores avaliados encontram-se em nível de risco baixo (adequados)</strong>, enquanto <strong>{riskSynthesis.pctMod}% apresentam risco moderado (atenção)</strong> e <strong>{riskSynthesis.pctAlto}% em risco alto</strong>. A organização demonstra uma tendência geral de conformidade psicossocial positiva, respaldada pela clareza de funções e cooperação interna. Recomenda-se a atenção contínua e monitoramento periódico das dimensões em nível moderado no inventário de riscos do PGR, assegurando a melhoria contínua da saúde mental coletiva.
+            Com base nos dados coletados na unidade <strong>{workplace.name}</strong> ({totalParticipants} respondentes de {companyEmployeesCount} empregados cadastrados, representando {adhesionPct}% de adesão), observa-se que <strong>{riskSynthesis.pctBaixo}% ({riskSynthesis.baixos} de {riskSynthesis.totalEvaluated}) das dimensões avaliadas encontram-se em nível de risco baixo (adequado)</strong>, enquanto <strong>{riskSynthesis.pctMod}% ({riskSynthesis.mod} de {riskSynthesis.totalEvaluated}) apresentam risco moderado (atenção)</strong> e <strong>{riskSynthesis.pctAlto}% ({riskSynthesis.altos} de {riskSynthesis.totalEvaluated}) em risco alto</strong>.{' '}
+            {riskSynthesis.modNames.length > 0
+              ? `As dimensões que demandam atenção preventiva e acompanhamento periódico no PGR são: ${riskSynthesis.modNames.join(', ')}. `
+              : ''}
+            {riskSynthesis.pctBaixo >= 50
+              ? 'O conjunto dos indicadores aponta predominância de fatores adequados, respaldada pela clareza de papéis e apoio entre equipes, devendo as dimensões em nível moderado integrar o plano de ações preventivas do PGR.'
+              : 'Recomenda-se priorizar no plano de ações do PGR as dimensões classificadas em nível moderado e alto, fortalecendo medidas preventivas e de suporte organizacional.'}
           </p>
         </section>
 
@@ -587,12 +657,15 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
           {/* BLOCO DE ASSINATURA OFICIAL */}
           <div style={{ marginTop: '4rem', paddingTop: '2rem', borderTop: '2px solid #CBD5E1', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '2rem' }}>
             <div style={{ minWidth: '320px', textAlign: 'center' }}>
-              <div style={{ borderBottom: '1px solid #000000', width: '100%', marginBottom: '8px' }} />
+              <div style={{ borderBottom: '1px solid #000000', width: '100%', marginBottom: '8px', minHeight: '28px' }} />
               <strong style={{ color: '#002244', display: 'block', fontSize: '0.95rem' }}>
-                Responsável Técnico/SESMT
+                {techResponsibleName.trim() || 'Responsável Técnico: _________________________________'}
               </strong>
-              <span style={{ color: '#64748B', fontSize: '0.8rem' }}>
-                EMBRAPS – Gestão de Riscos Ocupacionais (GRO/PGR)
+              <span style={{ color: '#334155', display: 'block', fontSize: '0.85rem', fontWeight: 600, marginTop: '2px' }}>
+                {techResponsibleReg.trim() ? `Registro Profissional: ${techResponsibleReg.trim()}` : 'Registro Profissional (CRP / CREA / MTE): ___________________'}
+              </span>
+              <span style={{ color: '#64748B', fontSize: '0.8rem', display: 'block', marginTop: '2px' }}>
+                {companyName} – Gestão de Riscos Ocupacionais (GRO/PGR)
               </span>
             </div>
 
