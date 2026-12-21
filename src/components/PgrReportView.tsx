@@ -17,7 +17,9 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
   onClose 
 }) => {
   const [techResponsibleName, setTechResponsibleName] = React.useState('');
+  const [techResponsibleFormation, setTechResponsibleFormation] = React.useState('');
   const [techResponsibleReg, setTechResponsibleReg] = React.useState('');
+  const [techResponsibleCouncil, setTechResponsibleCouncil] = React.useState('');
 
   const currentDateFormatted = useMemo(() => {
     return new Date().toLocaleDateString('pt-BR', {
@@ -100,7 +102,7 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
         riskBg = '#FEE2E2';
         prob = 3;
         sev = 3;
-      } else if (avg < 3.8) {
+      } else if (favorabilityPct < 70) {
         riskLevel = 'Risco Moderado (Atenção)';
         riskColor = '#92400E';
         riskBg = '#FEF3C7';
@@ -163,7 +165,7 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
         let risk = 'Sem Dados';
         if (avg === 0) risk = 'Sem Dados';
         else if (avg < 2.8) risk = 'Risco Alto';
-        else if (avg < 3.8) risk = 'Moderado';
+        else if (Math.round((avg / 5.0) * 100) < 70) risk = 'Moderado';
         else risk = 'Adequado';
 
         matrix[dim.id][job.id] = { avg, risk };
@@ -260,20 +262,34 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
           <input
             type="text"
-            placeholder="Nome do Responsável Técnico"
+            placeholder="Nome do Resp. Técnico"
             value={techResponsibleName}
             onChange={(e) => setTechResponsibleName(e.target.value)}
-            style={{ padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.25)', backgroundColor: 'rgba(255,255,255,0.1)', color: '#FFFFFF', fontSize: '0.85rem', minWidth: '200px' }}
+            style={{ padding: '0.5rem 0.65rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.25)', backgroundColor: 'rgba(255,255,255,0.1)', color: '#FFFFFF', fontSize: '0.8rem', minWidth: '170px' }}
           />
           <input
             type="text"
-            placeholder="Registro (ex: CRP 06/12345)"
+            placeholder="Formação (ex: Psicóloga)"
+            value={techResponsibleFormation}
+            onChange={(e) => setTechResponsibleFormation(e.target.value)}
+            style={{ padding: '0.5rem 0.65rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.25)', backgroundColor: 'rgba(255,255,255,0.1)', color: '#FFFFFF', fontSize: '0.8rem', minWidth: '155px' }}
+          />
+          <input
+            type="text"
+            placeholder="Registro (ex: 06/12345)"
             value={techResponsibleReg}
             onChange={(e) => setTechResponsibleReg(e.target.value)}
-            style={{ padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.25)', backgroundColor: 'rgba(255,255,255,0.1)', color: '#FFFFFF', fontSize: '0.85rem', minWidth: '175px' }}
+            style={{ padding: '0.5rem 0.65rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.25)', backgroundColor: 'rgba(255,255,255,0.1)', color: '#FFFFFF', fontSize: '0.8rem', minWidth: '145px' }}
+          />
+          <input
+            type="text"
+            placeholder="Órgão (ex: CRP-SP)"
+            value={techResponsibleCouncil}
+            onChange={(e) => setTechResponsibleCouncil(e.target.value)}
+            style={{ padding: '0.5rem 0.65rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.25)', backgroundColor: 'rgba(255,255,255,0.1)', color: '#FFFFFF', fontSize: '0.8rem', minWidth: '125px' }}
           />
           <button 
             onClick={handlePrint}
@@ -516,17 +532,29 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
           </table>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem', fontSize: '0.9rem', color: '#334155' }}>
-            <div style={{ backgroundColor: '#EFF6FF', padding: '1rem', borderRadius: '8px', borderLeft: '4px solid #3B82F6' }}>
-              <strong style={{ color: '#002244', display: 'block', marginBottom: '4px' }}>Análise de Demandas e Carga:</strong>
-              A percepção de ritmo de trabalho encontra-se estabilizada com {dimensionStats[0].favorabilityPct}% de favorabilidade, demonstrando adequação das escalas e pausas de descanso na jornada operacional.
+            <div style={{ backgroundColor: dimensionStats[0].favorabilityPct < 70 ? '#FFFBEB' : '#EFF6FF', padding: '1rem', borderRadius: '8px', borderLeft: `4px solid ${dimensionStats[0].favorabilityPct < 70 ? '#F59E0B' : '#3B82F6'}` }}>
+              <strong style={{ color: '#002244', display: 'block', marginBottom: '4px' }}>
+                Análise de Demandas e Carga ({dimensionStats[0].favorabilityPct}%):
+              </strong>
+              {dimensionStats[0].favorabilityPct < 70
+                ? 'Indica necessidade de atenção preventiva às condições de trabalho, ritmo operacional, distribuição de atividades, dimensionamento das equipes e adequação das pausas.'
+                : 'A percepção de ritmo e carga de trabalho encontra-se em nível adequado, demonstrando equilíbrio das escalas e pausas na jornada operacional.'}
             </div>
-            <div style={{ backgroundColor: '#ECFDF5', padding: '1rem', borderRadius: '8px', borderLeft: '4px solid #10B981' }}>
-              <strong style={{ color: '#065F46', display: 'block', marginBottom: '4px' }}>Análise de Autonomia e Controle:</strong>
-              O fator controle atinge {dimensionStats[1].favorabilityPct}%, evidenciando que os colaboradores compreendem seus processos técnicos e possuem liberdade de execução dentro dos padrões estabelecidos.
+            <div style={{ backgroundColor: dimensionStats[1].favorabilityPct < 70 ? '#FFFBEB' : '#ECFDF5', padding: '1rem', borderRadius: '8px', borderLeft: `4px solid ${dimensionStats[1].favorabilityPct < 70 ? '#F59E0B' : '#10B981'}` }}>
+              <strong style={{ color: dimensionStats[1].favorabilityPct < 70 ? '#92400E' : '#065F46', display: 'block', marginBottom: '4px' }}>
+                Análise de Autonomia e Controle ({dimensionStats[1].favorabilityPct}%):
+              </strong>
+              {dimensionStats[1].favorabilityPct < 70
+                ? 'Recomenda-se ampliar a participação dos trabalhadores na organização das rotinas, fortalecendo a autonomia operacional dentro dos procedimentos e limites estabelecidos.'
+                : 'O fator controle atinge nível adequado, evidenciando que os colaboradores compreendem seus processos e possuem liberdade de execução dentro dos padrões estabelecidos.'}
             </div>
-            <div style={{ backgroundColor: '#F3E8FF', padding: '1rem', borderRadius: '8px', borderLeft: '4px solid #8B5CF6' }}>
-              <strong style={{ color: '#581C87', display: 'block', marginBottom: '4px' }}>Análise de Suporte e Liderança:</strong>
-              O apoio da chefia e de pares apresenta média de {dimensionStats[2].favorabilityPct}%, confirmando o compromisso da gestão local no acolhimento e escuta ativa das equipes operacionais.
+            <div style={{ backgroundColor: dimensionStats[2].favorabilityPct < 70 ? '#FFFBEB' : '#F3E8FF', padding: '1rem', borderRadius: '8px', borderLeft: `4px solid ${dimensionStats[2].favorabilityPct < 70 ? '#F59E0B' : '#8B5CF6'}` }}>
+              <strong style={{ color: dimensionStats[2].favorabilityPct < 70 ? '#92400E' : '#581C87', display: 'block', marginBottom: '4px' }}>
+                Análise de Suporte e Liderança ({dimensionStats[2].favorabilityPct}%):
+              </strong>
+              {dimensionStats[2].favorabilityPct < 70
+                ? 'Recomenda-se reforçar o suporte gerencial, a comunicação assertiva e o acompanhamento próximo das equipes operacionais pela liderança direta.'
+                : 'O resultado indica condição adequada segundo o critério de favorabilidade adotado, recomendando-se preservar as práticas de suporte gerencial, comunicação e acompanhamento das equipes.'}
             </div>
           </div>
         </section>
@@ -655,18 +683,29 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
           </div>
 
           {/* BLOCO DE ASSINATURA OFICIAL */}
-          <div style={{ marginTop: '4rem', paddingTop: '2rem', borderTop: '2px solid #CBD5E1', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '2rem' }}>
-            <div style={{ minWidth: '320px', textAlign: 'center' }}>
-              <div style={{ borderBottom: '1px solid #000000', width: '100%', marginBottom: '8px', minHeight: '28px' }} />
-              <strong style={{ color: '#002244', display: 'block', fontSize: '0.95rem' }}>
-                {techResponsibleName.trim() || 'Responsável Técnico: _________________________________'}
-              </strong>
-              <span style={{ color: '#334155', display: 'block', fontSize: '0.85rem', fontWeight: 600, marginTop: '2px' }}>
-                {techResponsibleReg.trim() ? `Registro Profissional: ${techResponsibleReg.trim()}` : 'Registro Profissional (CRP / CREA / MTE): ___________________'}
-              </span>
-              <span style={{ color: '#64748B', fontSize: '0.8rem', display: 'block', marginTop: '2px' }}>
+          <div style={{ marginTop: '3.5rem', paddingTop: '2rem', borderTop: '2px solid #CBD5E1', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '2rem' }}>
+            <div style={{ minWidth: '340px', textAlign: 'left', fontSize: '0.88rem', color: '#334155', lineHeight: 1.7 }}>
+              <div style={{ fontWeight: 800, color: '#002244', fontSize: '0.9rem', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+                Responsável Técnico pela Avaliação
+              </div>
+              <div>
+                <strong>Nome completo:</strong> {techResponsibleName.trim() || '______________________________________'}
+              </div>
+              <div>
+                <strong>Formação profissional:</strong> {techResponsibleFormation.trim() || '__________________________________'}
+              </div>
+              <div>
+                <strong>Registro profissional:</strong> {techResponsibleReg.trim() || '___________________________________'}
+              </div>
+              <div>
+                <strong>Órgão de registro:</strong> {techResponsibleCouncil.trim() || '____________________________________'}
+              </div>
+              <div style={{ marginTop: '1.25rem' }}>
+                <strong>Assinatura:</strong> __________________________________________
+              </div>
+              <div style={{ color: '#64748B', fontSize: '0.78rem', marginTop: '4px' }}>
                 {companyName} – Gestão de Riscos Ocupacionais (GRO/PGR)
-              </span>
+              </div>
             </div>
 
             <div style={{ fontSize: '0.9rem', color: '#334155', textAlign: 'right' }}>
