@@ -10,11 +10,11 @@ interface PgrReportViewProps {
   onClose: () => void;
 }
 
-export const PgrReportView: React.FC<PgrReportViewProps> = ({ 
-  workplace, 
-  responses, 
+export const PgrReportView: React.FC<PgrReportViewProps> = ({
+  workplace,
+  responses,
   employees = [],
-  onClose 
+  onClose
 }) => {
   const [techResponsibleName, setTechResponsibleName] = React.useState('');
   const [techResponsibleFormation, setTechResponsibleFormation] = React.useState('');
@@ -33,12 +33,12 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
   const isEmbrapsReport = workplace.id === 'ALL_CARGOS_EMBRAPS';
   const isRmReport = workplace.id === 'ALL_CARGOS_RM_QUARESMA';
 
-  const companyName = isRmReport 
-    ? 'RM QUARESMA SERVIÇOS E GESTÃO' 
-    : 'EMBRAPS GESTÃO DE OPERAÇÕES';
+  const companyName = isRmReport
+    ? 'R. M. Quaresma LTDA'
+    : 'Embraps Serviços LTDA';
 
-  const companyCnpj = isRmReport 
-    ? '21.148.206/0001-33' 
+  const companyCnpj = isRmReport
+    ? '21.148.206/0001-33'
     : '02.529.330/0001-02';
 
   // 1. Filtro de Respostas por Posto de Trabalho ou por CNPJ
@@ -83,7 +83,7 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
         sum += (r.dimensionScores[dim.id] || 0);
       });
       const avg = totalParticipants > 0 ? Number((sum / totalParticipants).toFixed(2)) : 0;
-      
+
       // Índice de favorabilidade percentual: (nota / 5.0) * 100
       const favorabilityPct = Math.round((avg / 5.0) * 100);
 
@@ -176,7 +176,7 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
   }, [workplaceResponses]);
 
   const activeJobPositions = useMemo(() => {
-    return INITIAL_JOB_POSITIONS.filter(job => 
+    return INITIAL_JOB_POSITIONS.filter(job =>
       workplaceResponses.some(r => r.jobPositionId === job.id)
     ).map(job => ({
       ...job,
@@ -244,13 +244,13 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
 
   return (
     <div style={{ backgroundColor: '#F1F5F9', minHeight: '100vh', padding: '2rem 0' }}>
-      
+
       {/* Barra de Ações Superior (Não Impressa) */}
       <div className="container no-print" style={{ maxWidth: '1000px', marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', backgroundColor: '#002244', padding: '1rem 1.5rem', borderRadius: '16px', color: '#FFFFFF', boxShadow: '0 10px 25px rgba(0,34,68,0.2)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <button 
+          <button
             onClick={onClose}
-            className="btn" 
+            className="btn"
             style={{ backgroundColor: 'rgba(255,255,255,0.15)', color: '#FFFFFF', padding: '0.5rem 1rem', fontSize: '0.9rem' }}
           >
             <ArrowLeft size={16} />
@@ -291,9 +291,9 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
             onChange={(e) => setTechResponsibleCouncil(e.target.value)}
             style={{ padding: '0.5rem 0.65rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.25)', backgroundColor: 'rgba(255,255,255,0.1)', color: '#FFFFFF', fontSize: '0.8rem', minWidth: '125px' }}
           />
-          <button 
+          <button
             onClick={handlePrint}
-            className="btn" 
+            className="btn"
             style={{ backgroundColor: '#10B981', color: '#FFFFFF', padding: '0.65rem 1.25rem', fontWeight: 700, boxShadow: '0 4px 12px rgba(16,185,129,0.3)' }}
           >
             <Printer size={18} />
@@ -304,20 +304,20 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
 
       {/* DOCUMENTO OFICIAL A4 PARA IMPRESSÃO / PDF */}
       <div className="container" style={{ maxWidth: '980px', backgroundColor: '#FFFFFF', padding: '3.5rem', borderRadius: '4px', boxShadow: '0 15px 35px rgba(0,0,0,0.1)', color: '#1E293B', fontFamily: 'Inter, Outfit, sans-serif', lineHeight: 1.6 }}>
-        
+
         {/* CABEÇALHO DO RELATÓRIO */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '3px solid #002244', paddingBottom: '1.5rem', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
-            <img 
-              src="/assets/img/logo.png" 
-              alt="EMBRAPS" 
+            <img
+              src="/assets/img/logo.png"
+              alt="EMBRAPS"
               style={{ maxHeight: '48px', objectFit: 'contain' }}
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}
             />
             <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#003B70', marginTop: '4px', letterSpacing: '0.05em' }}>
-              EMBRAPS – GESTÃO E OPERAÇÕES
+              {companyName}
             </div>
           </div>
 
@@ -370,7 +370,7 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
             </div>
             <div style={{ gridColumn: '1 / -1', borderTop: '1px solid #E2E8F0', paddingTop: '0.75rem', marginTop: '0.25rem', fontSize: '0.85rem', color: '#334155' }}>
               <strong style={{ color: '#475569', textTransform: 'uppercase', fontSize: '0.78rem' }}>Grupo Econômico &amp; Escopo PGR: </strong>
-              Relatório estruturado por CNPJ no âmbito do Grupo Embraps (<strong>EMBRAPS</strong> – CNPJ 02.529.330/0001-02 e <strong>RM QUARESMA</strong> – CNPJ 21.148.206/0001-33), garantindo segregação e rastreabilidade individualizada no PGR de cada empresa.
+              Relatório estruturado por CNPJ no âmbito do Grupo Embraps (<strong>Embraps Serviços LTDA</strong> – CNPJ 02.529.330/0001-02 e <strong>R. M. Quaresma LTDA</strong> – CNPJ 21.148.206/0001-33), garantindo segregação e rastreabilidade individualizada no PGR de cada empresa.
             </div>
           </div>
         </section>
@@ -454,9 +454,9 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
                         {jobChunk.map(job => {
                           const cell = cargoMatrix[dim.id][job.id] || { avg: 0, risk: 'Sem Dados' };
                           const st = cell.risk === 'Adequado' ? { bg: '#D1FAE5', text: '#065F46', label: 'Adequado' } :
-                                     cell.risk === 'Moderado' ? { bg: '#FEF3C7', text: '#92400E', label: 'Moderado' } :
-                                     cell.risk === 'Sem Dados' ? { bg: '#F1F5F9', text: '#64748B', label: 'Sem Dados' } :
-                                     { bg: '#FEE2E2', text: '#991B1B', label: 'Risco Alto' };
+                            cell.risk === 'Moderado' ? { bg: '#FEF3C7', text: '#92400E', label: 'Moderado' } :
+                              cell.risk === 'Sem Dados' ? { bg: '#F1F5F9', text: '#64748B', label: 'Sem Dados' } :
+                                { bg: '#FEE2E2', text: '#991B1B', label: 'Risco Alto' };
 
                           return (
                             <td key={job.id} style={{ padding: '0.4rem 0.25rem', borderRight: '1px solid #E2E8F0' }}>
@@ -495,7 +495,7 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
 
         {/* 6. RESULTADOS CONSOLIDADOS DO POSTO */}
         <section className="avoid-break" style={{ marginBottom: '2.5rem' }}>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#002244', borderBottom: '1px solid #CBD5E1', paddingBottom: '0.4rem', marginBottom: '1rem' }}>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#002244ff', borderBottom: '1px solid #CBD5E1', paddingBottom: '0.4rem', marginBottom: '1rem' }}>
             6. Resultados Consolidados ({workplace.name})
           </h2>
           <p style={{ fontSize: '0.9rem', color: '#475569', marginBottom: '1rem' }}>
@@ -664,7 +664,7 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
           <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#002244', borderBottom: '1px solid #CBD5E1', paddingBottom: '0.4rem', marginBottom: '1rem' }}>
             10. Anexos Complementares e Nota Técnica
           </h2>
-          
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', fontSize: '0.9rem', color: '#334155', marginBottom: '2.5rem' }}>
             <div>
               <strong style={{ color: '#002244', display: 'block', marginBottom: '2px' }}>10.1. Referências Normativas:</strong>
