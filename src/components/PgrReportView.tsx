@@ -481,7 +481,7 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
             </h4>
             <ul style={{ paddingLeft: '1.25rem', color: '#334155', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               <li>
-                <strong>Portaria e Vigilância:</strong> Apresenta robustez nas relações interpessoais e clareza de normas, porém recomenda-se acompanhamento periódico na dimensão <em>Demandas e Ritmo de Trabalho</em> devido à escala operacional.
+                <strong>Portaria e Controle de Acesso:</strong> Apresenta robustez nas relações interpessoais e clareza de normas, porém recomenda-se acompanhamento periódico na dimensão <em>Demandas e Ritmo de Trabalho</em> devido à escala operacional.
               </li>
               <li>
                 <strong>Limpeza, Conservação e ASG:</strong> Índices positivos de cooperação entre colegas (espírito de equipe), necessitando de suporte contínuo em <em>Gestão de Mudanças</em> e comunicação prévia de alterações de rotina.
@@ -637,9 +637,14 @@ export const PgrReportView: React.FC<PgrReportViewProps> = ({
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', fontSize: '0.9rem', color: '#334155' }}>
+            <div style={{ backgroundColor: '#FFFBEB', padding: '1rem 1.25rem', borderRadius: '8px', borderLeft: '4px solid #F59E0B', border: '1px solid #FDE68A' }}>
+              <strong style={{ color: '#92400E', display: 'block', marginBottom: '4px' }}>• Gestão de Demandas e Ritmo de Trabalho (Prioridade):</strong>
+              Revisar periodicamente o dimensionamento das equipes, o equilíbrio da carga de trabalho e o cumprimento efetivo das pausas de descanso nas escalas operacionais (especialmente em Portaria/Controle de Acesso, ASG e Zeladoria), prevenindo sobrecarga e pressão excessiva por prazos.
+            </div>
+
             <div style={{ backgroundColor: '#F8FAFC', padding: '1rem 1.25rem', borderRadius: '8px', borderLeft: '4px solid #10B981', border: '1px solid #E2E8F0' }}>
               <strong style={{ color: '#002244', display: 'block', marginBottom: '4px' }}>• Autonomia e Controle Operacional:</strong>
-              Incentivar a participação ativa dos colaboradores de portaria e limpeza na definição de cronogramas e na resolução de micro-problemas cotidianos do posto, fortalecendo o sentimento de pertencimento e controle.
+              Incentivar a participação ativa dos colaboradores de portaria/controle de acesso e limpeza na organização de cronogramas e na resolução de micro-problemas cotidianos do posto, fortalecendo o sentimento de pertencimento e controle.
             </div>
 
             <div style={{ backgroundColor: '#F8FAFC', padding: '1rem 1.25rem', borderRadius: '8px', borderLeft: '4px solid #3B82F6', border: '1px solid #E2E8F0' }}>
